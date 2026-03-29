@@ -1,12 +1,17 @@
 .{
-    .name = "wavo",
+    .name = .wavo,
     .version = "0.1.0",
+    .fingerprint = 0x3ad1449739ae5fe0,
+    .minimum_zig_version = "0.13.0",
     .dependencies = .{
         .wlroots = .{
-            .url = "git+https://github.com/swaywm/zig-wlroots?ref=master#c7e65e6",
+            .url = "git+https://github.com/swaywm/zig-wlroots#master",
+            .hash = "wlroots-0.20.0-dev-jmOlcpAnBADcy0BRoZLrk7YOHSI5qklbZT2FTj-Gq3wz",
         },
-        .wayland = .{
-            .url = "git+https://github.com/ifreilicht/zig-wayland?ref=main#09b8c2e",
-        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
     },
 }
