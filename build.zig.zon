@@ -1,0 +1,12 @@
+.{
+    .name = "wavo",
+    .version = "0.1.0",
+    .dependencies = .{
+        .wlroots = .{
+            .url = "git+https://github.com/swaywm/zig-wlroots?ref=master#c7e65e6",
+        },
+        .wayland = .{
+            .url = "git+https://github.com/ifreilicht/zig-wayland?ref=main#09b8c2e",
+        },
+    },
+}
