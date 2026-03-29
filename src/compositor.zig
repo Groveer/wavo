@@ -63,7 +63,7 @@ pub const Compositor = struct {
 
         // Main loop placeholder - will be implemented with actual wlroots integration
         while (self.running) {
-            std.time.sleep(1000000000); // 1 second placeholder
+            std.Thread.sleep(1000000000); // 1 second placeholder
         }
     }
 

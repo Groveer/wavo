@@ -2,11 +2,11 @@
     .name = .wavo,
     .version = "0.1.0",
     .fingerprint = 0x3ad1449739ae5fe0,
-    .minimum_zig_version = "0.13.0",
+    .minimum_zig_version = "0.14.0",
     .dependencies = .{
         .wlroots = .{
-            .url = "git+https://github.com/swaywm/zig-wlroots#master",
-            .hash = "wlroots-0.20.0-dev-jmOlcpAnBADcy0BRoZLrk7YOHSI5qklbZT2FTj-Gq3wz",
+            .url = "git+https://github.com/swaywm/zig-wlroots#b97bf9e76c2699ae9c03fa616c82d83d6c8a5de2",
+            .hash = "wlroots-0.19.0-jmOlctDdAwDBR_84yaco9z_64HPG2TvWLnZEftcyF6PC",
         },
     },
     .paths = .{
