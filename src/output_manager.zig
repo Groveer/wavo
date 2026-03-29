@@ -31,14 +31,16 @@ pub const Output = struct {
 };
 
 pub const OutputManager = struct {
-    outputs: std.ArrayList(*Output),
+    const Allocator = std.mem.Allocator;
+
+    outputs: std.ArrayListUnmanaged(*Output) = .{},
     focused_output: ?*Output,
     next_id: u64 = 1,
-    allocator: std.mem.Allocator,
+    allocator: Allocator,
 
-    pub fn init(allocator: std.mem.Allocator) OutputManager {
+    pub fn init(allocator: Allocator) OutputManager {
         return .{
-            .outputs = std.ArrayList(*Output).init(allocator),
+            .outputs = .{},
             .focused_output = null,
             .allocator = allocator,
         };
@@ -48,7 +50,7 @@ pub const OutputManager = struct {
         for (self.outputs.items) |output| {
             self.allocator.destroy(output);
         }
-        self.outputs.deinit();
+        self.outputs.deinit(self.allocator);
     }
 
     pub fn createOutput(self: *OutputManager, wlr_output: ?*WlrOutput, width: i32, height: i32) !*Output {
@@ -66,7 +68,7 @@ pub const OutputManager = struct {
             .renderer_ptr = null,
         };
         self.next_id += 1;
-        try self.outputs.append(output);
+        try self.outputs.append(self.allocator, output);
 
         if (self.focused_output == null) {
             self.focused_output = output;

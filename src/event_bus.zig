@@ -141,19 +141,21 @@ pub const EventBus = struct {
         active: bool,
     };
 
-    subscriptions: std.ArrayList(Subscription),
-    next_id: u64 = 1,
-    allocator: std.mem.Allocator,
+    const Allocator = std.mem.Allocator;
 
-    pub fn init(allocator: std.mem.Allocator) EventBus {
+    subscriptions: std.ArrayListUnmanaged(Subscription) = .{},
+    next_id: u64 = 1,
+    allocator: Allocator,
+
+    pub fn init(allocator: Allocator) EventBus {
         return .{
-            .subscriptions = std.ArrayList(Subscription).init(allocator),
+            .subscriptions = .{},
             .allocator = allocator,
         };
     }
 
     pub fn deinit(self: *EventBus) void {
-        self.subscriptions.deinit();
+        self.subscriptions.deinit(self.allocator);
     }
 
     pub const SubscriptionHandle = struct {
@@ -169,7 +171,7 @@ pub const EventBus = struct {
         const id = self.next_id;
         self.next_id += 1;
 
-        try self.subscriptions.append(.{
+        try self.subscriptions.append(self.allocator, .{
             .id = id,
             .event_type = event_type,
             .callback = callback,

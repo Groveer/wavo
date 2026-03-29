@@ -23,14 +23,16 @@ pub const View = struct {
 };
 
 pub const ViewManager = struct {
-    views: std.ArrayList(*View),
+    const Allocator = std.mem.Allocator;
+
+    views: std.ArrayListUnmanaged(*View) = .{},
     focused_view: ?*View,
     next_id: u64 = 1,
-    allocator: std.mem.Allocator,
+    allocator: Allocator,
 
-    pub fn init(allocator: std.mem.Allocator) ViewManager {
+    pub fn init(allocator: Allocator) ViewManager {
         return .{
-            .views = std.ArrayList(*View).init(allocator),
+            .views = .{},
             .focused_view = null,
             .allocator = allocator,
         };
@@ -40,7 +42,7 @@ pub const ViewManager = struct {
         for (self.views.items) |view| {
             self.allocator.destroy(view);
         }
-        self.views.deinit();
+        self.views.deinit(self.allocator);
     }
 
     pub fn createView(self: *ViewManager, xdg_surface: ?*XdgSurface) !*View {
@@ -59,7 +61,7 @@ pub const ViewManager = struct {
             .workspace = 0,
         };
         self.next_id += 1;
-        try self.views.append(view);
+        try self.views.append(self.allocator, view);
         return view;
     }
 
