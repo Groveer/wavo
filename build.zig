@@ -18,7 +18,7 @@ pub fn build(b: *std.Build) void {
     exe.root_module.addImport("wlroots", wlroots_dep.module("wlroots"));
 
     exe.linkSystemLibrary("wayland-server");
-    exe.linkSystemLibrary("wlroots-0.19");
+    exe.linkSystemLibrary("wlroots-0.20");
     exe.linkSystemLibrary("GL");
     exe.linkSystemLibrary("libinput");
     exe.linkSystemLibrary("drm");
