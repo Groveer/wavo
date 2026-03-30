@@ -31,4 +31,25 @@ pub fn build(b: *std.Build) void {
 
     const run_step = b.step("run", "Run the compositor");
     run_step.dependOn(&run_cmd.step);
+
+    // Plugin build step
+    const plugins_step = b.step("plugins", "Build all plugins");
+
+    const plugin_names = [_][]const u8{ "tiling", "stacking", "blur", "animations" };
+
+    inline for (plugin_names) |name| {
+        const plugin_lib = b.addLibrary(.{
+            .name = name,
+            .linkage = .dynamic,
+            .root_module = b.createModule(.{
+                .root_source_file = b.path(b.fmt("plugins/{s}/plugin.zig", .{name})),
+                .target = target,
+                .optimize = optimize,
+            }),
+        });
+        plugin_lib.addIncludePath(b.path("include"));
+        plugin_lib.linkLibC();
+        b.installArtifact(plugin_lib);
+        plugins_step.dependOn(&plugin_lib.step);
+    }
 }
