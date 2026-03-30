@@ -1,0 +1,93 @@
+const std = @import("std");
+
+const c = @cImport({
+    @cInclude("wavo_plugin.h");
+});
+
+const TilingConfig = struct {
+    gaps: i32 = 4,
+    split_ratio: f32 = 0.5,
+};
+
+var config: TilingConfig = .{};
+var compositor: ?*c.wavo_compositor = null;
+
+export fn wavo_plugin_get_interface() *const c.wavo_plugin_interface {
+    return &interface;
+}
+
+const interface = c.wavo_plugin_interface{
+    .info = pluginInfo,
+    .init = pluginInit,
+    .fini = pluginFini,
+    .handle_event = handleEvent,
+    .config_update = configUpdate,
+};
+
+fn pluginInfo() callconv(.C) c.wavo_plugin_info {
+    return .{
+        .name = "tiling",
+        .version = "0.1.0",
+        .author = "wavo",
+        .description = "Tiling window layout",
+        .api_version = c.WAVO_API_VERSION,
+    };
+}
+
+fn pluginInit(comp: ?*c.wavo_compositor) callconv(.C) bool {
+    compositor = comp;
+    return true;
+}
+
+fn pluginFini() callconv(.C) void {
+    compositor = null;
+}
+
+fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) callconv(.C) void {
+    _ = data;
+
+    // view_map (0x0102) or view_unmap (0x0103)
+    if (event_type == 0x0102 or event_type == 0x0103) {
+        arrangeViews(comp);
+    }
+}
+
+fn configUpdate(key: [*:0]const u8, value: [*:0]const u8) callconv(.C) void {
+    const key_str = std.mem.span(key);
+    const value_str = std.mem.span(value);
+
+    if (std.mem.eql(u8, key_str, "gaps")) {
+        config.gaps = std.fmt.parseInt(i32, value_str, 10) catch 4;
+    } else if (std.mem.eql(u8, key_str, "split_ratio")) {
+        config.split_ratio = std.fmt.parseFloat(f32, value_str) catch 0.5;
+    }
+}
+
+fn arrangeViews(comp: ?*c.wavo_compositor) void {
+    var count: usize = 0;
+    const views = c.wavo_get_views(comp, &count);
+    if (views == null or count == 0) return;
+    defer c.wavo_views_free(views);
+
+    var out_count: usize = 0;
+    const outputs = c.wavo_get_outputs(comp, &out_count);
+    if (outputs == null or out_count == 0) return;
+    defer c.wavo_outputs_free(outputs);
+
+    var width: i32 = undefined;
+    var height: i32 = undefined;
+    c.wavo_output_get_size(outputs[0], &width, &height);
+
+    const view_width = @divTrunc(width - config.gaps * @as(i32, @intCast(count + 1)), @as(i32, @intCast(count)));
+
+    for (0..count) |i| {
+        const x = config.gaps + @as(i32, @intCast(i)) * (view_width + config.gaps);
+        c.wavo_view_set_geometry(
+            views.?[i],
+            x,
+            config.gaps,
+            view_width,
+            height - 2 * config.gaps,
+        );
+    }
+}
