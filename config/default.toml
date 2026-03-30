@@ -14,6 +14,27 @@ directories = [
     "/usr/lib/wavo/plugins",
 ]
 
+[keybindings]
+"Super+Return" = "exec alacritty"
+"Super+d" = "exec rofi -show drun"
+"Super+q" = "close-view"
+"Super+f" = "toggle-fullscreen"
+"Super+Left" = "focus-left"
+"Super+Right" = "focus-right"
+"Super+Up" = "focus-up"
+"Super+Down" = "focus-down"
+"Super+Shift+Left" = "move-left"
+"Super+Shift+Right" = "move-right"
+"Super+h" = "split-horizontal"
+"Super+v" = "split-vertical"
+"Super+1" = "workspace-1"
+"Super+2" = "workspace-2"
+"Super+3" = "workspace-3"
+
+[output.default]
+scale = 1.0
+transform = "normal"
+
 [theme]
 background = "#1a1b26"
 foreground = "#c0caf5"
