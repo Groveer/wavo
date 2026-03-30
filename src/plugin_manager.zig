@@ -22,11 +22,11 @@ pub const PluginInfo = extern struct {
 };
 
 pub const PluginInterface = extern struct {
-    info: ?*const fn () callconv(.C) PluginInfo,
-    init: ?*const fn (*anyopaque) callconv(.C) bool,
-    fini: ?*const fn () callconv(.C) void,
-    handle_event: ?*const fn (*anyopaque, u32, ?*anyopaque) callconv(.C) void,
-    config_update: ?*const fn ([*:0]const u8, [*:0]const u8) callconv(.C) void,
+    info: ?*const fn () callconv(.c) PluginInfo,
+    init: ?*const fn (*anyopaque) callconv(.c) bool,
+    fini: ?*const fn () callconv(.c) void,
+    handle_event: ?*const fn (*anyopaque, u32, ?*anyopaque) callconv(.c) void,
+    config_update: ?*const fn ([*:0]const u8, [*:0]const u8) callconv(.c) void,
 };
 
 pub const PluginManager = struct {
@@ -61,7 +61,7 @@ pub const PluginManager = struct {
             return error.SymbolNotFound;
         }
 
-        const get_interface: *const fn () callconv(.C) ?*const PluginInterface = @ptrCast(get_interface_sym);
+        const get_interface: *const fn () callconv(.c) ?*const PluginInterface = @ptrCast(get_interface_sym);
         const plugin_interface = get_interface() orelse {
             _ = c.dlclose(handle);
             return error.NullInterface;

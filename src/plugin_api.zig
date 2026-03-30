@@ -6,8 +6,8 @@ const output_manager = @import("output_manager.zig");
 const RenderHook = struct {
     id: u64,
     output: *output_manager.Output,
-    pre: ?*const fn (*anyopaque, *anyopaque) callconv(.C) void,
-    post: ?*const fn (*anyopaque, *anyopaque) callconv(.C) void,
+    pre: ?*const fn (*anyopaque, *anyopaque) callconv(.c) void,
+    post: ?*const fn (*anyopaque, *anyopaque) callconv(.c) void,
     userdata: ?*anyopaque,
 };
 
@@ -18,7 +18,7 @@ var next_hook_id: u64 = 1;
 export fn wavo_subscribe_event(
     comp: ?*anyopaque,
     event_type: u32,
-    callback: ?*const fn (?*anyopaque, u32, ?*anyopaque) callconv(.C) void,
+    callback: ?*const fn (?*anyopaque, u32, ?*anyopaque) callconv(.c) void,
     userdata: ?*anyopaque,
     priority: i32,
 ) u64 {
@@ -149,8 +149,8 @@ export fn wavo_output_get_id(output_ptr: ?*anyopaque) u64 {
 export fn wavo_register_render_hook(
     comp: ?*anyopaque,
     output_ptr: ?*anyopaque,
-    pre: ?*const fn (?*anyopaque, ?*anyopaque) callconv(.C) void,
-    post: ?*const fn (?*anyopaque, ?*anyopaque) callconv(.C) void,
+    pre: ?*const fn (?*anyopaque, ?*anyopaque) callconv(.c) void,
+    post: ?*const fn (?*anyopaque, ?*anyopaque) callconv(.c) void,
     userdata: ?*anyopaque,
 ) u64 {
     const compositor_ptr: *compositor.Compositor = @ptrCast(@alignCast(comp orelse return 0));

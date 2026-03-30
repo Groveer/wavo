@@ -24,7 +24,7 @@ const interface = c.wavo_plugin_interface{
     .config_update = configUpdate,
 };
 
-fn pluginInfo() callconv(.C) c.wavo_plugin_info {
+fn pluginInfo() callconv(.c) c.wavo_plugin_info {
     return .{
         .name = "tiling",
         .version = "0.1.0",
@@ -34,16 +34,16 @@ fn pluginInfo() callconv(.C) c.wavo_plugin_info {
     };
 }
 
-fn pluginInit(comp: ?*c.wavo_compositor) callconv(.C) bool {
+fn pluginInit(comp: ?*c.wavo_compositor) callconv(.c) bool {
     compositor = comp;
     return true;
 }
 
-fn pluginFini() callconv(.C) void {
+fn pluginFini() callconv(.c) void {
     compositor = null;
 }
 
-fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) callconv(.C) void {
+fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) callconv(.c) void {
     _ = data;
 
     // view_map (0x0102) or view_unmap (0x0103)
@@ -52,9 +52,9 @@ fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) ca
     }
 }
 
-fn configUpdate(key: [*:0]const u8, value: [*:0]const u8) callconv(.C) void {
-    const key_str = std.mem.span(key);
-    const value_str = std.mem.span(value);
+fn configUpdate(key: [*c]const u8, value: [*c]const u8) callconv(.c) void {
+    const key_str = std.mem.sliceTo(key, 0);
+    const value_str = std.mem.sliceTo(value, 0);
 
     if (std.mem.eql(u8, key_str, "gaps")) {
         config.gaps = std.fmt.parseInt(i32, value_str, 10) catch 4;
