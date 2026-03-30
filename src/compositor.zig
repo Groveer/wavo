@@ -5,7 +5,8 @@ const output_manager = @import("output_manager.zig");
 const input_handler = @import("input_handler.zig");
 const renderer = @import("render/renderer.zig");
 
-// Placeholder types - will be replaced with actual wlroots types when integrated
+// Placeholder types - wlroots integration requires additional setup
+// See: https://github.com/swaywm/zig-wlroots for integration examples
 pub const WlrDisplay = opaque {};
 pub const WlrBackend = opaque {};
 pub const WlrCompositor = opaque {};
@@ -24,8 +25,8 @@ pub const Compositor = struct {
 
     event_bus: event_bus.EventBus,
     view_manager: window_manager.ViewManager,
-    output_manager: output_manager.OutputManager,
-    input_handler: input_handler.InputHandler,
+    output_manager_ptr: output_manager.OutputManager,
+    input_handler_ptr: input_handler.InputHandler,
 
     running: bool,
 
@@ -40,15 +41,15 @@ pub const Compositor = struct {
             .seat = null,
             .event_bus = event_bus.EventBus.init(allocator),
             .view_manager = window_manager.ViewManager.init(allocator),
-            .output_manager = output_manager.OutputManager.init(allocator),
-            .input_handler = input_handler.InputHandler.init(allocator),
+            .output_manager_ptr = output_manager.OutputManager.init(allocator),
+            .input_handler_ptr = input_handler.InputHandler.init(allocator),
             .running = false,
         };
     }
 
     pub fn deinit(self: *Compositor) void {
-        self.input_handler.deinit();
-        self.output_manager.deinit();
+        self.input_handler_ptr.deinit();
+        self.output_manager_ptr.deinit();
         self.view_manager.deinit();
         self.event_bus.deinit();
     }
@@ -59,11 +60,16 @@ pub const Compositor = struct {
         // Emit compositor start event
         self.event_bus.emitTyped(.compositor_start, .compositor_start);
 
-        std.debug.print("Wavo compositor running...\n", .{});
+        std.debug.print("Wavo compositor framework initialized.\n", .{});
+        std.debug.print("\\nNote: This is a framework skeleton. Full wlroots integration needed.\n", .{});
+        std.debug.print("See docs/superpowers/specs/ for design documentation.\n", .{});
+        std.debug.print("\\nPress Ctrl+C to exit.\\n", .{});
 
-        // Main loop placeholder - will be implemented with actual wlroots integration
+        // Main loop placeholder
+        // TODO: Integrate with zig-wlroots 0.20 for real Wayland compositor
+        // The zig-wlroots 0.20 API requires additional wayland module setup
         while (self.running) {
-            std.Thread.sleep(1000000000); // 1 second placeholder
+            std.Thread.sleep(1000000000);
         }
     }
 
@@ -81,10 +87,10 @@ pub const Compositor = struct {
     }
 
     pub fn getOutputManager(self: *Compositor) *output_manager.OutputManager {
-        return &self.output_manager;
+        return &self.output_manager_ptr;
     }
 
     pub fn getInputHandler(self: *Compositor) *input_handler.InputHandler {
-        return &self.input_handler;
+        return &self.input_handler_ptr;
     }
 };
