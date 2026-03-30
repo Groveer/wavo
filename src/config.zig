@@ -159,3 +159,67 @@ pub const ConfigParser = struct {
         }
     }
 };
+
+// 在文件末尾添加
+
+pub const ConfigWatcher = struct {
+    config_path: []const u8,
+    inotify_fd: i32,
+    watch_fd: i32,
+    allocator: std.mem.Allocator,
+    on_reload: ?*const fn (*Config) void,
+
+    pub fn init(allocator: std.mem.Allocator, config_path: []const u8) !ConfigWatcher {
+        const inotify_fd = std.posix.system.inotify_init1(std.posix.system.IN.NONBLOCK);
+        if (inotify_fd < 0) return error.InotifyInitFailed;
+
+        const path_z = try allocator.dupeZ(u8, config_path);
+        defer allocator.free(path_z);
+
+        const watch_fd = std.posix.system.inotify_add_watch(
+            inotify_fd,
+            path_z.ptr,
+            std.posix.system.IN.MODIFY | std.posix.system.IN.CLOSE_WRITE,
+        );
+        if (watch_fd < 0) {
+            std.posix.close(inotify_fd);
+            return error.InotifyWatchFailed;
+        }
+
+        return .{
+            .config_path = try allocator.dupe(u8, config_path),
+            .inotify_fd = inotify_fd,
+            .watch_fd = watch_fd,
+            .allocator = allocator,
+            .on_reload = null,
+        };
+    }
+
+    pub fn deinit(self: *ConfigWatcher) void {
+        _ = std.posix.system.inotify_rm_watch(self.inotify_fd, self.watch_fd);
+        std.posix.close(self.inotify_fd);
+        self.allocator.free(self.config_path);
+    }
+
+    pub fn checkForChanges(self: *ConfigWatcher) !?Config {
+        var buf: [4096]u8 = undefined;
+        const n = std.posix.read(self.inotify_fd, &buf) catch 0;
+        if (n > 0) {
+            var parser = ConfigParser.init(self.allocator);
+            return parser.parseFile(self.config_path) catch null;
+        }
+        return null;
+    }
+
+    pub fn setReloadCallback(self: *ConfigWatcher, callback: *const fn (*Config) void) void {
+        self.on_reload = callback;
+    }
+
+    pub fn getPollFd(self: *ConfigWatcher) std.posix.pollfd {
+        return .{
+            .fd = self.inotify_fd,
+            .events = std.posix.POLL.IN,
+            .revents = 0,
+        };
+    }
+};
