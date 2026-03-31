@@ -56,7 +56,7 @@ pub const Server = struct {
     grab_box: wlr.Box = undefined,
     resize_edges: wlr.Edges = .{},
 
-    pub fn init() !Server {
+    pub fn init(server: *Server) !void {
         const wl_server = try wl.Server.create();
         const loop = wl_server.getEventLoop();
         const backend = try wlr.Backend.autocreate(loop, null);
@@ -67,7 +67,7 @@ pub const Server = struct {
         const cfg = try config_mod.Config.load(std.heap.c_allocator, "config/default.toml");
         const kbs = try keybindings.Keybindings.init(std.heap.c_allocator, cfg);
 
-        var server = Server{
+        server.* = .{
             .wl_server = wl_server,
             .backend = backend,
             .renderer = renderer,
@@ -90,15 +90,15 @@ pub const Server = struct {
         _ = try wlr.Subcompositor.create(server.wl_server);
         _ = try wlr.DataDeviceManager.create(server.wl_server);
 
-        server.toplevels.init();
-        server.keyboards.init();
-
         server.backend.events.new_output.add(&server.new_output);
         server.xdg_shell.events.new_toplevel.add(&server.new_xdg_toplevel);
         server.xdg_shell.events.new_popup.add(&server.new_xdg_popup);
+        server.toplevels.init();
+
         server.backend.events.new_input.add(&server.new_input);
         server.seat.events.request_set_cursor.add(&server.request_set_cursor);
         server.seat.events.request_set_selection.add(&server.request_set_selection);
+        server.keyboards.init();
 
         server.cursor.attachOutputLayout(server.output_layout);
         try server.cursor_mgr.load(1);
@@ -107,8 +107,6 @@ pub const Server = struct {
         server.cursor.events.button.add(&server.cursor_button);
         server.cursor.events.axis.add(&server.cursor_axis);
         server.cursor.events.frame.add(&server.cursor_frame);
-
-        return server;
     }
 
     pub fn deinit(server: *Server) void {
@@ -188,13 +186,21 @@ pub const Server = struct {
 
         switch (device.type) {
             .keyboard => {
-                Keyboard.create(server, device) catch return;
+                Keyboard.create(server, device) catch |err| {
+                    std.log.err("failed to create keyboard: {}", .{err});
+                    return;
+                };
             },
             .pointer => {
                 server.cursor.attachInputDevice(device);
             },
             else => {},
         }
+
+        server.seat.setCapabilities(.{
+            .pointer = true,
+            .keyboard = server.keyboards.length() > 0,
+        });
     }
 
     fn requestSetCursor(

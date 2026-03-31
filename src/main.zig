@@ -4,7 +4,8 @@ const wlr = @import("wlroots");
 
 pub fn main() anyerror!void {
     wlr.log.init(.debug, null);
-    var server = try Server.init();
+    var server: Server = undefined;
+    try Server.init(&server);
     defer server.deinit();
 
     var buf: [11]u8 = undefined;
