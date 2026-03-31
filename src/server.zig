@@ -150,13 +150,21 @@ pub const Server = struct {
             }
         }
 
-        server.seat.setKeyboard(null);
-        if (surface) |s| {
-            server.seat.keyboardNotifyEnter(s, &.{}, null);
-        }
-
         if (view) |v| {
+            // Raise to top and move to front of the list
+            v.scene_tree.node.raiseToTop();
+            v.link.remove();
+            server.toplevels.prepend(v);
+
             _ = v.xdg_toplevel.setActivated(true);
+
+            // Get the keyboard and pass keycodes/modifiers to keyboardNotifyEnter
+            const wlr_keyboard = server.seat.getKeyboard() orelse return;
+            server.seat.keyboardNotifyEnter(
+                surface.?,
+                wlr_keyboard.keycodes[0..wlr_keyboard.num_keycodes],
+                &wlr_keyboard.modifiers,
+            );
         }
     }
 
@@ -261,10 +269,10 @@ pub const Server = struct {
 
         _ = server.seat.pointerNotifyButton(event.time_msec, event.button, event.state);
 
-        if (event.state == .pressed) {
-            if (server.viewAt(server.cursor.x, server.cursor.y)) |res| {
-                server.focusView(res.view, res.surface);
-            }
+        if (event.state == .released) {
+            server.cursor_mode = .passthrough;
+        } else if (server.viewAt(server.cursor.x, server.cursor.y)) |res| {
+            server.focusView(res.view, res.surface);
         }
     }
 

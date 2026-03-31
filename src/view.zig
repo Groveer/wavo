@@ -33,6 +33,10 @@ pub const View = struct {
             .scene_tree = scene_tree,
         };
 
+        // Set node.data so viewAt can find the view
+        scene_tree.node.data = view;
+        xdg_toplevel.base.data = scene_tree;
+
         // Connect event listeners
         xdg_toplevel.base.surface.events.commit.add(&view.commit);
         xdg_toplevel.base.surface.events.map.add(&view.map);
