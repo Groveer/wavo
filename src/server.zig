@@ -10,6 +10,8 @@ const Keyboard = @import("keyboard.zig").Keyboard;
 const CursorMode = @import("cursor.zig").CursorMode;
 const event_bus = @import("event_bus.zig");
 const gpa = std.heap.c_allocator;
+const config_mod = @import("config.zig");
+const keybindings = @import("keybindings.zig");
 
 pub const Server = struct {
     wl_server: *wl.Server,
@@ -36,6 +38,8 @@ pub const Server = struct {
 
     // === wavo 子系统 ===
     event_bus: event_bus.EventBus,
+    config: config_mod.Config,
+    keybindings: keybindings.Keybindings,
 
     cursor: *wlr.Cursor,
     cursor_mgr: *wlr.XcursorManager,
@@ -60,6 +64,9 @@ pub const Server = struct {
         const output_layout = try wlr.OutputLayout.create(wl_server);
         const scene = try wlr.Scene.create();
 
+        const cfg = try config_mod.Config.load(std.heap.c_allocator, "config/default.toml");
+        const kbs = try keybindings.Keybindings.init(std.heap.c_allocator, cfg);
+
         var server = Server{
             .wl_server = wl_server,
             .backend = backend,
@@ -73,6 +80,8 @@ pub const Server = struct {
             .cursor = try wlr.Cursor.create(),
             .cursor_mgr = try wlr.XcursorManager.create(null, 24),
             .event_bus = event_bus.EventBus.init(std.heap.c_allocator),
+            .config = cfg,
+            .keybindings = kbs,
         };
 
         try server.renderer.initServer(wl_server);
@@ -120,6 +129,8 @@ pub const Server = struct {
         server.cursor_frame.link.remove();
 
         server.event_bus.deinit();
+        server.keybindings.deinit(std.heap.c_allocator);
+        server.config.deinit(std.heap.c_allocator);
 
         server.backend.destroy();
         server.wl_server.destroy();
