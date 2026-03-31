@@ -1,16 +1,27 @@
 const std = @import("std");
-const compositor = @import("compositor.zig");
+const Server = @import("server.zig").Server;
+const wlr = @import("wlroots");
 
 pub fn main() anyerror!void {
-    // Use GPA for memory management
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
-    defer _ = gpa.deinit();
-    const allocator = gpa.allocator();
+    wlr.log.init(.debug, null);
+    var server = try Server.init();
+    defer server.deinit();
 
-    // Initialize compositor
-    var comp = try compositor.Compositor.init(allocator);
-    defer comp.deinit();
+    var buf: [11]u8 = undefined;
+    const socket = try server.wl_server.addSocketAuto(&buf);
 
-    // Run compositor main loop
-    try comp.run();
+    // 启动子进程（如果提供命令）
+    if (std.os.argv.len >= 2) {
+        const cmd = std.mem.span(std.os.argv[1]);
+        var child = std.process.Child.init(&[_][]const u8{ "/bin/sh", "-c", cmd }, std.heap.c_allocator);
+        var env_map = try std.process.getEnvMap(std.heap.c_allocator);
+        defer env_map.deinit();
+        try env_map.put("WAYLAND_DISPLAY", socket);
+        child.env_map = &env_map;
+        try child.spawn();
+    }
+
+    try server.backend.start();
+    std.log.info("Running compositor on WAYLAND_DISPLAY={s}", .{socket});
+    server.run();
 }
