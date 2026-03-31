@@ -4,6 +4,7 @@ const wl = @import("wayland").server.wl;
 const wlr = @import("wlroots");
 
 const Server = @import("server.zig").Server;
+const event_bus = @import("event_bus.zig");
 const gpa = std.heap.c_allocator;
 
 pub const View = struct {
@@ -33,9 +34,9 @@ pub const View = struct {
         };
 
         // Connect event listeners
-        xdg_toplevel.base.events.commit.add(&view.commit);
-        xdg_toplevel.events.map.add(&view.map);
-        xdg_toplevel.events.unmap.add(&view.unmap);
+        xdg_toplevel.base.surface.events.commit.add(&view.commit);
+        xdg_toplevel.base.surface.events.map.add(&view.map);
+        xdg_toplevel.base.surface.events.unmap.add(&view.unmap);
         xdg_toplevel.events.destroy.add(&view.destroy_listener);
         xdg_toplevel.events.request_move.add(&view.request_move);
         xdg_toplevel.events.request_resize.add(&view.request_resize);
@@ -71,16 +72,27 @@ pub const View = struct {
     fn handleMap(listener: *wl.Listener(void)) void {
         const view: *View = @fieldParentPtr("map", listener);
         view.server.toplevels.prepend(view);
+
+        // 发送 view_map 事件
+        view.server.event_bus.emitTyped(.view_map, .{ .view_map = @intFromPtr(view) });
+
         view.focus();
     }
 
     fn handleUnmap(listener: *wl.Listener(void)) void {
         const view: *View = @fieldParentPtr("unmap", listener);
+
+        // 发送 view_unmap 事件
+        view.server.event_bus.emitTyped(.view_unmap, .{ .view_unmap = @intFromPtr(view) });
+
         view.link.remove();
+        if (view.server.focused_view == view) {
+            view.server.focused_view = null;
+        }
     }
 
     fn handleDestroy(listener: *wl.Listener(void)) void {
-        const view: *View = @fieldParentPtr("destroy", listener);
+        const view: *View = @fieldParentPtr("destroy_listener", listener);
 
         view.commit.link.remove();
         view.map.link.remove();

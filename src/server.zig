@@ -8,6 +8,7 @@ const View = @import("view.zig").View;
 const Output = @import("output.zig").Output;
 const Keyboard = @import("keyboard.zig").Keyboard;
 const CursorMode = @import("cursor.zig").CursorMode;
+const event_bus = @import("event_bus.zig");
 const gpa = std.heap.c_allocator;
 
 pub const Server = struct {
@@ -32,6 +33,9 @@ pub const Server = struct {
     request_set_cursor: wl.Listener(*wlr.Seat.event.RequestSetCursor) = .init(requestSetCursor),
     request_set_selection: wl.Listener(*wlr.Seat.event.RequestSetSelection) = .init(requestSetSelection),
     keyboards: wl.list.Head(Keyboard, .link) = undefined,
+
+    // === wavo 子系统 ===
+    event_bus: event_bus.EventBus,
 
     cursor: *wlr.Cursor,
     cursor_mgr: *wlr.XcursorManager,
@@ -68,6 +72,7 @@ pub const Server = struct {
             .seat = try wlr.Seat.create(wl_server, "default"),
             .cursor = try wlr.Cursor.create(),
             .cursor_mgr = try wlr.XcursorManager.create(null, 24),
+            .event_bus = event_bus.EventBus.init(std.heap.c_allocator),
         };
 
         try server.renderer.initServer(wl_server);
@@ -113,6 +118,8 @@ pub const Server = struct {
         server.cursor_button.link.remove();
         server.cursor_axis.link.remove();
         server.cursor_frame.link.remove();
+
+        server.event_bus.deinit();
 
         server.backend.destroy();
         server.wl_server.destroy();
