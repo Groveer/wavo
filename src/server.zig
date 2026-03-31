@@ -162,7 +162,23 @@ pub const Server = struct {
 
     fn newOutput(listener: *wl.Listener(*wlr.Output), wlr_output: *wlr.Output) void {
         const server: *Server = @fieldParentPtr("new_output", listener);
-        _ = Output.create(server, wlr_output) catch return;
+
+        if (!wlr_output.initRender(server.allocator, server.renderer)) return;
+
+        var state = wlr.Output.State.init();
+        defer state.finish();
+
+        state.setEnabled(true);
+        if (wlr_output.preferredMode()) |mode| {
+            state.setMode(mode);
+        }
+        if (!wlr_output.commitState(&state)) return;
+
+        _ = Output.create(server, wlr_output) catch {
+            std.log.err("failed to allocate new output", .{});
+            wlr_output.destroy();
+            return;
+        };
     }
 
     fn newXdgToplevel(listener: *wl.Listener(*wlr.XdgToplevel), xdg_toplevel: *wlr.XdgToplevel) void {
