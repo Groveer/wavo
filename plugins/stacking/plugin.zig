@@ -36,40 +36,39 @@ fn pluginInfo() callconv(.c) c.wavo_plugin_info {
     };
 }
 
-fn pluginInit(comp: ?*c.wavo_compositor) callconv(.c) bool {
-    compositor = comp;
+fn pluginInit() callconv(.c) bool {
     return true;
 }
 
 fn pluginFini() callconv(.c) void {}
 
-fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) callconv(.c) void {
+fn handleEvent(event_type: u32, data: ?*anyopaque) callconv(.c) void {
     _ = data;
 
     switch (event_type) {
-        0x0102 => onViewMap(comp),
+        0x0102 => onViewMap(),
         0x0103 => {},
         0x0106 => {},
         else => {},
     }
 }
 
-fn onViewMap(comp: ?*c.wavo_compositor) void {
+fn onViewMap() void {
     var count: usize = 0;
-    const views = c.wavo_get_views(comp, &count);
+    const views = c.wavo_get_views(compositor, &count);
     if (views == null or count == 0) return;
     defer c.wavo_views_free(views);
 
     const new_view = views.?[count - 1];
 
     var out_count: usize = 0;
-    const outputs = c.wavo_get_outputs(comp, &out_count);
+    const outputs = c.wavo_get_outputs(compositor, &out_count);
     if (outputs == null or out_count == 0) return;
     defer c.wavo_outputs_free(outputs);
 
     var width: i32 = undefined;
     var height: i32 = undefined;
-    c.wavo_output_get_size(outputs[0], &width, &height);
+    c.wavo_output_get_size(outputs.?[0], &width, &height);
 
     const view_width = @min(800, @divTrunc(width * 2, 3));
     const view_height = @min(600, @divTrunc(height * 2, 3));

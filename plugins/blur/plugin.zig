@@ -36,22 +36,7 @@ fn pluginInfo() callconv(.c) c.wavo_plugin_info {
     };
 }
 
-fn pluginInit(comp: ?*c.wavo_compositor) callconv(.c) bool {
-    compositor = comp;
-
-    var out_count: usize = 0;
-    const outputs = c.wavo_get_outputs(comp, &out_count);
-    if (outputs != null and out_count > 0) {
-        render_hook_id = c.wavo_register_render_hook(
-            comp,
-            outputs.?[0],
-            preRender,
-            postRender,
-            null,
-        );
-        c.wavo_outputs_free(outputs);
-    }
-
+fn pluginInit() callconv(.c) bool {
     return true;
 }
 

@@ -67,8 +67,7 @@ fn pluginInfo() callconv(.c) c.wavo_plugin_info {
     };
 }
 
-fn pluginInit(comp: ?*c.wavo_compositor) callconv(.c) bool {
-    compositor = comp;
+fn pluginInit() callconv(.c) bool {
     allocator = std.heap.c_allocator;
     return true;
 }
@@ -77,16 +76,14 @@ fn pluginFini() callconv(.c) void {
     animations.deinit(allocator);
 }
 
-fn handleEvent(comp: ?*c.wavo_compositor, event_type: u32, data: ?*anyopaque) callconv(.c) void {
-    _ = comp;
+fn handleEvent(event_type: u32, data: ?*anyopaque) callconv(.c) void {
+    _ = data;
 
     switch (event_type) {
         0x0102 => {
-            _ = data;
             // view_map - start open animation
         },
         0x0103 => {
-            _ = data;
             // view_unmap - start close animation
         },
         0x0202 => {
