@@ -18,8 +18,42 @@ pub const PluginLoadConfig = struct {
 };
 
 pub const PluginsConfig = struct {
-    directories: []const []const u8 = &.{},
+    auto_load: bool = true,
+    directories: []const []const u8 = &.{ "/usr/local/lib/wavo/plugins", "./plugins" },
     load: []const PluginLoadConfig = &.{},
+};
+
+pub const LayoutConfig = struct {
+    default_layout: []const u8 = "tiling",
+    tiling: TilingConfig = .{},
+    stacking: StackingConfig = .{},
+};
+
+pub const TilingConfig = struct {
+    gaps: u32 = 10,
+    border_width: u32 = 2,
+    focus_follows_mouse: bool = true,
+    master_ratio: f64 = 0.6,
+};
+
+pub const StackingConfig = struct {
+    floating: bool = true,
+    fullscreen: bool = true,
+};
+
+pub const VisualConfig = struct {
+    blur_enabled: bool = false,
+    blur_radius: u32 = 10,
+    animations_enabled: bool = true,
+    animation_duration_ms: u32 = 200,
+};
+
+pub const ThemeConfig = struct {
+    background: []const u8 = "#1a1b26",
+    foreground: []const u8 = "#c0caf5",
+    accent: []const u8 = "#7aa2f7",
+    border_focused: []const u8 = "#7aa2f7",
+    border_unfocused: []const u8 = "#565f89",
 };
 
 pub const OutputConfig = struct {
@@ -27,19 +61,15 @@ pub const OutputConfig = struct {
     transform: []const u8 = "normal",
 };
 
-pub const ThemeConfig = struct {
-    background: []const u8 = "#1a1b26",
-    foreground: []const u8 = "#c0caf5",
-    accent: []const u8 = "#7aa2f7",
-};
-
 pub const Config = struct {
     compositor: CompositorConfig = .{},
     rendering: RenderingConfig = .{},
     plugins: PluginsConfig = .{},
-    keybindings: std.StringHashMapUnmanaged([]const u8) = .{},
-    output: std.StringHashMapUnmanaged(OutputConfig) = .{},
+    layout: LayoutConfig = .{},
+    visual: VisualConfig = .{},
     theme: ThemeConfig = .{},
+    keybindings: std.StringHashMapUnmanaged([]const u8) = .{},
+    outputs: std.StringHashMapUnmanaged(OutputConfig) = .{},
     allocator: std.mem.Allocator,
 
     pub fn init(allocator: std.mem.Allocator) Config {
@@ -48,9 +78,32 @@ pub const Config = struct {
         };
     }
 
-    pub fn deinit(self: *Config) void {
-        self.keybindings.deinit(self.allocator);
-        self.output.deinit(self.allocator);
+    pub fn load(allocator: std.mem.Allocator, path: []const u8) !Config {
+        // 简化版：使用默认配置
+        _ = path;
+        var config: Config = .{ .allocator = allocator };
+        // 添加默认 keybindings
+        try config.keybindings.put(allocator, "Super+Return", "exec kitty");
+        try config.keybindings.put(allocator, "Super+q", "close");
+        try config.keybindings.put(allocator, "Super+d", "exec dmenu_run");
+        try config.keybindings.put(allocator, "Super+Shift+q", "quit");
+        try config.keybindings.put(allocator, "Super+j", "focus next");
+        try config.keybindings.put(allocator, "Super+k", "focus previous");
+        try config.keybindings.put(allocator, "Super+h", "resize shrink");
+        try config.keybindings.put(allocator, "Super+l", "resize grow");
+        try config.keybindings.put(allocator, "Super+space", "layout toggle");
+        return config;
+    }
+
+    pub fn deinit(self: *Config, allocator: std.mem.Allocator) void {
+        // 清理 keybindings
+        var iter = self.keybindings.iterator();
+        while (iter.next()) |entry| {
+            allocator.free(entry.key_ptr.*);
+            allocator.free(entry.value_ptr.*);
+        }
+        self.keybindings.deinit(allocator);
+        self.outputs.deinit(allocator);
     }
 };
 
