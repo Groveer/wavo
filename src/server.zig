@@ -90,16 +90,15 @@ pub const Server = struct {
         _ = try wlr.Subcompositor.create(server.wl_server);
         _ = try wlr.DataDeviceManager.create(server.wl_server);
 
-        server.backend.events.new_output.add(&server.new_output);
+        server.toplevels.init();
+        server.keyboards.init();
 
+        server.backend.events.new_output.add(&server.new_output);
         server.xdg_shell.events.new_toplevel.add(&server.new_xdg_toplevel);
         server.xdg_shell.events.new_popup.add(&server.new_xdg_popup);
-        server.toplevels.init();
-
         server.backend.events.new_input.add(&server.new_input);
         server.seat.events.request_set_cursor.add(&server.request_set_cursor);
         server.seat.events.request_set_selection.add(&server.request_set_selection);
-        server.keyboards.init();
 
         server.cursor.attachOutputLayout(server.output_layout);
         try server.cursor_mgr.load(1);
