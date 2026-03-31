@@ -2,120 +2,98 @@ const std = @import("std");
 const types = @import("types.zig");
 
 pub const EventType = enum(u32) {
-    compositor_start = 0x0001,
-    compositor_stop = 0x0002,
-
-    view_create = 0x0100,
-    view_destroy = 0x0101,
-    view_map = 0x0102,
-    view_unmap = 0x0103,
-    view_move = 0x0104,
-    view_resize = 0x0105,
-    view_focus = 0x0106,
-    view_request_move = 0x0107,
-    view_request_resize = 0x0108,
-
-    output_add = 0x0200,
-    output_remove = 0x0201,
-    output_frame = 0x0202,
-    output_frame_pre = 0x0203,
-    output_frame_post = 0x0204,
-
-    pointer_motion = 0x0300,
-    pointer_button = 0x0301,
-    pointer_axis = 0x0302,
-    keyboard_key = 0x0303,
-    keyboard_modifiers = 0x0304,
-    touch_down = 0x0305,
-    touch_up = 0x0306,
-    touch_motion = 0x0307,
-
-    plugin_load = 0x0400,
-    plugin_unload = 0x0401,
-
-    custom_start = 0x8000,
+    // 生命周期
+    compositor_start = 1,
+    compositor_stop = 2,
+    // 输出
+    output_add = 10,
+    output_remove = 11,
+    output_layout_change = 12,
+    // 窗口
+    view_add = 20,
+    view_remove = 21,
+    view_focus = 22,
+    view_unfocus = 23,
+    view_map = 24,
+    view_unmap = 25,
+    view_move = 26,
+    view_resize = 27,
+    // 输入
+    key_press = 30,
+    key_release = 31,
+    button_press = 32,
+    button_release = 33,
+    pointer_motion = 34,
+    // 渲染
+    pre_render = 40,
+    post_render = 41,
+    // 配置
+    config_reload = 50,
+    keybind_trigger = 51,
 };
 
-pub const ViewRequestMove = struct {
-    view_id: u64,
+// 事件数据结构
+pub const Geometry = struct {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
 };
 
-pub const ViewRequestResize = struct {
-    view_id: u64,
-    edges: u32,
-};
-
-pub const PointerMotion = struct {
-    x: f64,
-    y: f64,
-    dx: f64,
-    dy: f64,
-};
-
-pub const PointerButton = struct {
-    button: u32,
-    state: types.ButtonState,
-};
-
-pub const PointerAxis = struct {
-    axis: enum(u32) {
-        vertical_scroll = 0,
-        horizontal_scroll = 1,
-    },
-    delta: f64,
-    delta_discrete: i32,
-};
-
-pub const KeyboardKey = struct {
+pub const KeyEvent = struct {
     keycode: u32,
     keysym: u32,
-    state: types.KeyState,
     modifiers: types.Modifiers,
+    handled: bool,
 };
 
-pub const KeyboardModifiers = struct {
-    modifiers: types.Modifiers,
+pub const ViewEvent = struct {
+    view: u64,
+    old_geometry: ?Geometry,
+    new_geometry: ?Geometry,
 };
 
-pub const TouchEvent = struct {
-    id: i32,
-    x: f64,
-    y: f64,
+pub const ButtonEvent = struct {
+    button: u32,
+    state: types.ButtonState,
+    x: i32,
+    y: i32,
 };
 
-pub const PluginEvent = struct {
-    name: []const u8,
-    handle: ?*anyopaque,
+pub const KeybindEvent = struct {
+    command: []const u8,
+    view: ?u64,
 };
 
 pub const EventData = union(EventType) {
+    // 生命周期
     compositor_start: void,
     compositor_stop: void,
-    view_create: u64,
-    view_destroy: u64,
-    view_map: u64,
-    view_unmap: u64,
-    view_move: u64,
-    view_resize: u64,
-    view_focus: u64,
-    view_request_move: ViewRequestMove,
-    view_request_resize: ViewRequestResize,
+    // 输出
     output_add: u64,
     output_remove: u64,
-    output_frame: u64,
-    output_frame_pre: u64,
-    output_frame_post: u64,
-    pointer_motion: PointerMotion,
-    pointer_button: PointerButton,
-    pointer_axis: PointerAxis,
-    keyboard_key: KeyboardKey,
-    keyboard_modifiers: KeyboardModifiers,
-    touch_down: TouchEvent,
-    touch_up: TouchEvent,
-    touch_motion: TouchEvent,
-    plugin_load: PluginEvent,
-    plugin_unload: PluginEvent,
-    custom_start: void,
+    output_layout_change: void,
+    // 窗口
+    view_add: u64,
+    view_remove: u64,
+    view_focus: u64,
+    view_unfocus: u64,
+    view_map: u64,
+    view_unmap: u64,
+    view_move: ViewEvent,
+    view_resize: ViewEvent,
+    // 输入
+    key_press: KeyEvent,
+    key_release: KeyEvent,
+    button_press: ButtonEvent,
+    button_release: ButtonEvent,
+    pointer_motion: Geometry,
+    // 渲染
+    pre_render: void,
+    post_render: void,
+    // 配置
+    config_reload: void,
+    keybind_trigger: KeybindEvent,
 };
 
 pub const Event = struct {
